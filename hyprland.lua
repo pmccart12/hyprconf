@@ -18,14 +18,18 @@
 -- See https://wiki.hypr.land/Configuring/Basics/Monitors/
 
 -- Native screen
-hl.monitor({ output = "eDP-1", mode = "preferred", position = "auto", scale = 1.6 })
+hl.monitor({ output = "eDP-1", mode = "preferred", position = "0x0", scale = 1.6 })
 
 -- Single HDMI input
-hl.monitor({ output = "HDMI-A-1", mode = "preferred", position = "auto", scale = 1 })
+hl.monitor({ output = "HDMI-A-1", mode = "preferred", position = "1800x0", scale = 1 })
 
--- Dual DP input
-hl.monitor({ output = "DP-5", mode = "preferred", position = "auto", scale = 1 })
-hl.monitor({ output = "DP-6", mode = "preferred", position = "auto", scale = 1 })
+-- Dual DP input (matched by description so dock port renumbering doesn't matter)
+-- Physical layout, left to right: laptop (0) | U2422H (1800) | SE2219H (3720)
+-- eDP-1 is 2880px / 1.6 scale = 1800 logical px wide; each Dell is 1920px wide.
+local middleMonitor = "desc:Dell Inc. DELL U2422H 50DP1K3"
+local rightMonitor  = "desc:Dell Inc. DELL SE2219H DQN1053"
+hl.monitor({ output = middleMonitor, mode = "preferred", position = "1800x0", scale = 1 })
+hl.monitor({ output = rightMonitor,  mode = "preferred", position = "3720x0", scale = 1 })
 
 ---------------------
 ---- MY PROGRAMS ----
@@ -43,26 +47,26 @@ local menu        = "wofi --show drun"
 -- See https://wiki.hypr.land/Configuring/Basics/Autostart/
 
 -- Single HDMI input
-hl.workspace_rule({ workspace = "0", monitor = "eDP-1" })
-hl.workspace_rule({ workspace = "1", monitor = "HDMI-A-1" })
+hl.workspace_rule({ workspace = "1", monitor = "eDP-1", default = true })
+hl.workspace_rule({ workspace = "2", monitor = "HDMI-A-1", default = true })
 
 -- Dual DP input
-hl.workspace_rule({ workspace = "0", monitor = "eDP-1" })
-hl.workspace_rule({ workspace = "1", monitor = "DP-5" })
-hl.workspace_rule({ workspace = "2", monitor = "DP-6" })
+hl.workspace_rule({ workspace = "2", monitor = middleMonitor, default = true })
+hl.workspace_rule({ workspace = "3", monitor = rightMonitor,  default = true })
 
 -- Autostart necessary processes (like notifications daemons, status bars, etc.)
 -- Or execute your favorite apps at launch like this:
 hl.on("hyprland.start", function()
+    -- Lock screen first so it covers the screen as early as possible
+    hl.exec_cmd("hyprlock")
+    hl.exec_cmd("hyprpaper")
+
     hl.exec_cmd(terminal, { workspace = 2 })
 
     -- hl.exec_cmd("nm-applet")
     hl.exec_cmd("waybar")
-    hl.exec_cmd("hyprpaper")
     hl.exec_cmd("hypridle")
     hl.exec_cmd("hyprsunset")
-
-    hl.exec_cmd("hyprlock")
 end)
 
 -------------------------------
@@ -201,8 +205,12 @@ hl.config({
 -- See https://wiki.hypr.land/Configuring/Basics/Variables/#misc
 hl.config({
     misc = {
-        force_default_wallpaper = -1, -- Set to 0 or 1 to disable the anime mascot wallpapers
-        disable_hyprland_logo = false, -- If true disables the random hyprland logo / anime girl background. :(
+        -- Don't draw Hyprland's built-in wallpaper/logo; show a plain dark background
+        -- for the split second before hyprpaper/hyprlock are up.
+        force_default_wallpaper = 0,
+        disable_hyprland_logo = true,
+        disable_splash_rendering = true,
+        background_color = 0x000000,
     },
 })
 
@@ -220,6 +228,8 @@ hl.config({
         kb_rules = "",
 
         follow_mouse = 1,
+
+	numlock_by_default = true,
 
         sensitivity = 0, -- -1.0 - 1.0, 0 means no modification.
 
@@ -313,11 +323,12 @@ hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),    { locked = t
 -- See https://wiki.hypr.land/Configuring/Basics/Workspace-Rules/ for workspace rules
 
 -- Ignore maximize requests from apps. You'll probably like this.
--- hl.window_rule({
---     name = "suppress-maximize-events",
---     match = { class = ".*" },
---     suppress_event = "maximize",
--- })
+-- (Without this, kitty asks to be maximized and covers the other windows instead of tiling.)
+hl.window_rule({
+    name = "suppress-maximize-events",
+    match = { class = ".*" },
+    suppress_event = "maximize",
+})
 
 -- Fix some dragging issues with XWayland
 -- hl.window_rule({
